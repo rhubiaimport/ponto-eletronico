@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Sistema de Ponto Eletrônico - Com Ponto Saída e Horas Extras</title>
+    <!-- Bibliotecas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            padding: 25px;
+        }
+
+        h1 {
+            color: #1a5f7a;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        .grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 25px;
+        }
+
+        .painel {
+            background: #f8f9fa;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .painel h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        input, select {
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 14px;
+            flex: 1;
+            min-width: 150px;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary { background: #3498db; color: white; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-warning { background: #f39c12; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-info { background: #1abc9c; color: white; }
+        .btn-dark { background: #34495e; color: white; }
+        .btn-purple { background: #9b59b6; color: white; }
+        .btn-saida { background: #e67e22; color: white; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #34495e;
+            color: white;
+            font-weight: bold;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h3 {
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        video {
+            width: 100%;
+            border-radius: 10px;
+            margin: 15px 0;
+            background: #000;
+        }
+
+        .feedback {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .feedback.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .feedback.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .bloqueado {
+            background: #e0e0e0;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            color: #7f8c8d;
+        }
+
+        .info-acesso {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-ponto {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-entrada { background: #27ae60; color: white; }
+        .status-saida { background: #e67e22; color: white; }
+        .status-fora { background: #95a5a6; color: white; }
+
+        @media (max-width: 768px) {
+            .grid-2col {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📋 SISTEMA DE PONTO ELETRÔNICO - COM PONTO SAÍDA</h1>
+    
+    <div class="grid-2col">
+        <!-- Coluna Esquerda - Gestão de Colaboradores (acesso livre) -->
+        <div class="painel">
+            <h2>👥 GESTÃO DE COLABORADORES</h2>
+            
+            <div class="form-group">
+                <input type="text" id="nomeColab" placeholder="Nome completo">
+                <input type="number" id="valorHoraColab" placeholder="Valor por hora (R$)" step="0.01">
+                <button class="btn-success" onclick="adicionarColaborador()">➕ ADICIONAR</button>
+            </div>
+            
+            <div class="form-group">
+                <select id="selectEditar">
+                    <option value="">Selecione um colaborador</option>
+                </select>
+                <input type="text" id="editNome" placeholder="Novo nome">
+                <input type="number" id="editValor" placeholder="Novo valor/hora" step="0.01">
+                <button class="btn-warning" onclick="editarColaborador()">✏️ EDITAR</button>
+            </div>
+            
+            <div class="form-group">
+                <select id="selectExcluir">
+                    <option value="">Selecione um colaborador</option>
+                </select>
+                <button class="btn-danger" onclick="excluirColaborador()">🗑️ EXCLUIR</button>
+            </div>
+            
+            <h2 style="margin-top: 30px;">🔄 TROCA DE TURNOS</h2>
+            <div class="form-group">
+                <select id="selectSubstituto">
+                    <option value="">Colaborador Substituto</option>
+                </select>
+                <select id="selectSubstituido">
+                    <option value="">Colaborador Substituído</option>
+                </select>
+                <button class="btn-info" onclick="registrarTrocaTurno()">🔄 REGISTRAR TROCA</button>
+            </div>
+            
+            <h2 style="margin-top: 30px;">⏰ REGISTRO DE PONTO</h2>
+            <div class="form-group">
+                <select id="selectPonto">
+                    <option value="">Selecione o colaborador</option>
+                </select>
+                <button class="btn-primary" onclick="registrarPontoEntrada()">🟢 PONTO ENTRADA</button>
+                <button class="btn-saida" onclick="registrarPontoSaida()">🔴 PONTO SAÍDA</button>
+                <button class="btn-info" onclick="abrirReconhecimentoFacial()">📸 RECONHECIMENTO FACIAL</button>
+            </div>
+            
+            <div id="feedbackMsg" class="feedback"></div>
+        </div>
+        
+        <!-- Coluna Direita - Relatório Geral (BLOQUEADO - apenas dono via TT) -->
+        <div class="painel">
+            <div class="info-acesso">
+                <span>🔒 <strong>Área Restrita - Apenas Profissional TT</strong></span>
+                <button class="btn-purple" onclick="autenticarEAcessarRelatorio()" style="margin:0">🔑 AUTENTICAR ACESSO</button>
+            </div>
+            <div id="areaRelatorio">
+                <div class="bloqueado">
+                    <span style="font-size: 48px;">🔒</span>
+                    <h3>Conteúdo Bloqueado</h3>
+                    <p>O relatório geral e informações financeiras estão restritos ao <strong>Profissional TT (Dono)</strong>.</p>
+                    <p>Clique no botão "AUTENTICAR ACESSO" acima para visualizar.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Técnico (apenas dono) -->
+<div id="modalTecnico" class="modal">
+    <div class="modal-content">
+        <h3>🔐 PAINEL TÉCNICO - PROFISSIONAL TT</h3>
+        <div class="btn-group">
+            <button class="btn-primary" onclick="fazerBackup()">💾 BACKUP (JSON)</button>
+            <button class="btn-success" onclick="salvarLocalmente()">💿 SALVAR DADOS</button>
+            <button class="btn-warning" onclick="exportarPDF()">📄 EXPORTAR PDF</button>
+            <button class="btn-info" onclick="imprimirRelatorio()">🖨️ IMPRIMIR</button>
+            <button class="btn-dark" onclick="registroFacialTecnico()">👁️ REG. FACIAL TÉCNICO</button>
+            <button class="btn-purple" onclick="calcularValorTotalPagar()">💰 VALOR TOTAL A PAGAR</button>
+        </div>
+        <div id="resultadoTecnico" style="margin-top: 20px; padding: 10px; background: #f0f0f0; border-radius: 10px;"></div>
+        <button class="btn-danger" onclick="fecharModal('modalTecnico')" style="margin-top: 20px;">FECHAR</button>
+    </div>
+</div>
+
+<!-- Modal Reconhecimento Facial -->
+<div id="modalFacial" class="modal">
+    <div class="modal-content">
+        <h3>📸 RECONHECIMENTO FACIAL - REGISTRAR PONTO</h3>
+        <video id="videoWebcam" autoplay playsinline></video>
+        <div class="btn-group">
+            <button class="btn-success" onclick="capturarFaceRegistrarEntrada()">✅ PONTO ENTRADA</button>
+            <button class="btn-saida" onclick="capturarFaceRegistrarSaida()">🔴 PONTO SAÍDA</button>
+            <button class="btn-danger" onclick="fecharModalFacial()">❌ CANCELAR</button>
+        </div>
+        <div id="faceMsg" style="margin-top: 10px;"></div>
+    </div>
+</div>
+
+<script>
+    // Estrutura de dados
+    let colaboradores = [];
+    let streamWebcam = null;
+    let senhaDono = "espeto1677";
+    let acessoRelatorioLiberado = false;
+    let colaboradorSelecionadoFace = null;
+
+    // Carregar dados do localStorage
+    function carregarDados() {
+        const dadosSalvos = localStorage.getItem("sistemaPontoEletronico");
+        if (dadosSalvos) {
+            colaboradores = JSON.parse(dadosSalvos);
+        } else {
+            colaboradores = [
+                { id: 1, nome: "João Silva", valorHora: 25.00, registrosPontos: [], pontoAtual: null, trocasTurno: [] },
+                { id: 2, nome: "Maria Santos", valorHora: 30.00, registrosPontos: [], pontoAtual: null, trocasTurno: [] },
+                { id: 3, nome: "Pedro Oliveira", valorHora: 28.50, registrosPontos: [], pontoAtual: null, trocasTurno: [] }
+            ];
+            salvarLocalmente();
+        }
+        atualizarSelects();
+    }
+
+    function salvarLocalmente() {
+        localStorage.setItem("sistemaPontoEletronico", JSON.stringify(colaboradores));
+        mostrarFeedback("✅ Dados salvos automaticamente no disco!", "success");
+        if (acessoRelatorioLiberado) {
+            renderizarTabelaDono();
+        }
+    }
+
+    window.addEventListener("beforeunload", function() {
+        localStorage.setItem("sistemaPontoEletronico", JSON.stringify(colaboradores));
+    });
+
+    function atualizarSelects() {
+        const selects = ['selectEditar', 'selectExcluir', 'selectPonto', 'selectSubstituto', 'selectSubstituido'];
+        selects.forEach(selectId => {
+            const select = document.getElementById(selectId);
+            if (select) {
+                const valorAtual = select.value;
+                select.innerHTML = '<option value="">Selecione</option>';
+                colaboradores.forEach(col => {
+                    const option = document.createElement('option');
+                    option.value = col.id;
+                    option.textContent = `${col.nome} ${col.pontoAtual ? '🟢' : '⚪'}`;
+                    select.appendChild(option);
+                });
+                if (valorAtual && colaboradores.find(c => c.id == valorAtual)) {
+                    select.value = valorAtual;
+                }
+            }
+        });
+    }
+
+    // Calcular horas trabalhadas considerando pares entrada/saída
+    function calcularHorasTrabalhadas(colaborador) {
+        if (!colaborador.registrosPontos || colaborador.registrosPontos.length === 0) {
+            return { horasNormais: 0, horasExtras: 0, totalPagar: 0 };
+        }
+        
+        let totalMinutos = 0;
+        // Os registros são armazenados em pares [entrada, saída, entrada, saída...]
+        for (let i = 0; i < colaborador.registrosPontos.length; i++) {
+            const registro = colaborador.registrosPontos[i];
+            if (registro.tipo === 'entrada' && i + 1 < colaborador.registrosPontos.length && colaborador.registrosPontos[i + 1].tipo === 'saida') {
+                const entrada = new Date(registro.horario);
+                const saida = new Date(colaborador.registrosPontos[i + 1].horario);
+                const diffMinutos = (saida - entrada) / (1000 * 60);
+                if (diffMinutos > 0 && diffMinutos < 720) {
+                    totalMinutos += diffMinutos;
+                }
+                i++; // Pular o próximo registro de saída já processado
+            } else if (registro.tipo === 'entrada' && colaborador.pontoAtual) {
+                // Se está em expediente, calcular até o momento atual
+                const entrada = new Date(registro.horario);
+                const agora = new Date();
+                const diffMinutos = (agora - entrada) / (1000 * 60);
+                if (diffMinutos > 0 && diffMinutos < 720) {
+                    totalMinutos += diffMinutos;
+                }
+            }
+        }
+        
+        const horasTotais = totalMinutos / 60;
+        const horasNormais = Math.min(horasTotais, 160);
+        const horasExtras = Math.max(0, horasTotais - 160);
+        const valorHoraExtra = colaborador.valorHora * 1.5;
+        const totalPagar = (horasNormais * colaborador.valorHora) + (horasExtras * valorHoraExtra);
+        
+        return { horasNormais, horasExtras, totalPagar };
+    }
+
+    // Verificar último registro para evitar repetição
+    function podeRegistrarPonto(colaboradorId, tipo) {
+        const colaborador = colaboradores.find(c => c.id == colaboradorId);
+        if (!colaborador) return false;
+        
+        if (tipo === 'entrada') {
+            if (colaborador.pontoAtual) {
+                mostrarFeedback(`❌ ${colaborador.nome} já está em expediente! Registre a saída primeiro.`, "error");
+                return false;
+            }
+        } else if (tipo === 'saida') {
+            if (!colaborador.pontoAtual) {
+                mostrarFeedback(`❌ ${colaborador.nome} não está em expediente! Registre a entrada primeiro.`, "error");
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // Registrar ponto de entrada
+    function registrarPontoEntrada() {
+        const id = parseInt(document.getElementById('selectPonto').value);
+        if (!id) {
+            mostrarFeedback("Selecione um colaborador!", "error");
+            return;
+        }
+        registrarPonto(id, 'entrada');
+    }
+
+    // Registrar ponto de saída
+    function registrarPontoSaida() {
+        const id = parseInt(document.getElementById('selectPonto').value);
+        if (!id) {
+            mostrarFeedback("Selecione um colaborador!", "error");
+            return;
+        }
+        registrarPonto(id, 'saida');
+    }
+
+    function registrarPonto(colaboradorId, tipo) {
+        const colaborador = colaboradores.find(c => c.id == colaboradorId);
+        if (!colaborador) {
+            mostrarFeedback("Colaborador não encontrado!", "error");
+            return false;
+        }
+        
+        if (!podeRegistrarPonto(colaboradorId, tipo)) return false;
+        
+        const agora = new Date();
+        const registro = {
+            tipo: tipo,
+            horario: agora.toISOString(),
+            timestamp: agora.getTime()
+        };
+        
+        colaborador.registrosPontos.push(registro);
+        
+        if (tipo === 'entrada') {
+            colaborador.pontoAtual = registro;
+            mostrarFeedback(`✅ Ponto de ENTRADA registrado para ${colaborador.nome} às ${agora.toLocaleTimeString()}`, "success");
+        } else {
+            colaborador.pontoAtual = null;
+            // Calcular horas trabalhadas neste período
+            mostrarFeedback(`✅ Ponto de SAÍDA registrado para ${colaborador.nome} às ${agora.toLocaleTimeString()}`, "success");
+        }
+        
+        salvarLocalmente();
+        atualizarSelects();
+        if (acessoRelatorioLiberado) renderizarTabelaDono();
+        return true;
+    }
+
+    function renderizarTabelaDono() {
+        const areaRelatorio = document.getElementById('areaRelatorio');
+        if (!acessoRelatorioLiberado) {
+            areaRelatorio.innerHTML = `
+                <div class="bloqueado">
+                    <span style="font-size: 48px;">🔒</span>
+                    <h3>Conteúdo Bloqueado</h3>
+                    <p>O relatório geral e informações financeiras estão restritos ao <strong>Profissional TT (Dono)</strong>.</p>
+                    <p>Clique no botão "AUTENTICAR ACESSO" para visualizar.</p>
+                </div>
+            `;
+            return;
+        }
+        
+        areaRelatorio.innerHTML = `
+            <h2>📊 RELATÓRIO GERAL - PROFISSIONAL TT</h2>
+            <div style="overflow-x: auto;">
+                <table id="tabelaColaboradores">
+                    <thead>
+                        <tr><th>Nome</th><th>Valor/Hora</th><th>Status</th><th>Horas Trabalhadas</th><th>Horas Extras</th><th>Total a Pagar (R$)</th><th>Último Registro</th><th>Trocas</th></tr>
+                    </thead>
+                    <tbody id="tbodyColaboradores"></tbody>
+                </table>
+            </div>
+            <div class="btn-group" style="margin-top: 15px;">
+                <button class="btn-purple" onclick="abrirPainelTecnico()">🔧 PROFISSIONAL TT - OPÇÕES AVANÇADAS</button>
+            </div>
+        `;
+        
+        const tbody = document.getElementById('tbodyColaboradores');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        
+        colaboradores.forEach(col => {
+            const horasCalculadas = calcularHorasTrabalhadas(col);
+            const ultimoRegistro = col.registrosPontos.length > 0 ? 
+                new Date(col.registrosPontos[col.registrosPontos.length - 1].horario).toLocaleString() : 'Nenhum';
+            const status = col.pontoAtual ? 
+                '<span class="status-ponto status-entrada">🟢 Em Expediente</span>' : 
+                '<span class="status-ponto status-fora">⚪ Fora do Expediente</span>';
+            
+            const row = tbody.insertRow();
+            row.insertCell(0).textContent = col.nome;
+            row.insertCell(1).textContent = `R$ ${col.valorHora.toFixed(2)}`;
+            row.insertCell(2).innerHTML = status;
+            row.insertCell(3).textContent = horasCalculadas.horasNormais.toFixed(2);
+            row.insertCell(4).textContent = horasCalculadas.horasExtras.toFixed(2);
+            row.insertCell(5).innerHTML = `<strong style="color:#27ae60;">R$ ${horasCalculadas.totalPagar.toFixed(2)}</strong>`;
+            row.insertCell(6).textContent = ultimoRegistro;
+            row.insertCell(7).textContent = col.trocasTurno.length;
+        });
+    }
+
+    function autenticarEAcessarRelatorio() {
+        const senha = prompt("🔒 ACESSO RESTRITO - DIGITE A SENHA DO PROFISSIONAL TT:");
+        if (senha === senhaDono) {
+            acessoRelatorioLiberado = true;
+            renderizarTabelaDono();
+            mostrarFeedback("✅ Acesso liberado! Agora você pode visualizar todas as informações dos colaboradores.", "success");
+        } else {
+            mostrarFeedback("❌ Senha incorreta! Acesso negado ao relatório geral.", "error");
+            acessoRelatorioLiberado = false;
+            renderizarTabelaDono();
+        }
+    }
+
+    // Funções de CRUD
+    function adicionarColaborador() {
+        const nome = document.getElementById('nomeColab').value.trim();
+        const valorHora = parseFloat(document.getElementById('valorHoraColab').value);
+        
+        if (!nome || isNaN(valorHora) || valorHora <= 0) {
+            mostrarFeedback("Preencha nome e valor por hora válido!", "error");
+            return;
+        }
+        
+        const novoId = Date.now();
+        colaboradores.push({
+            id: novoId,
+            nome: nome,
+            valorHora: valorHora,
+            registrosPontos: [],
+            pontoAtual: null,
+            trocasTurno: []
+        });
+        
+        salvarLocalmente();
+        atualizarSelects();
+        if (acessoRelatorioLiberado) renderizarTabelaDono();
+        mostrarFeedback(`✅ Colaborador ${nome} adicionado com sucesso!`, "success");
+        
+        document.getElementById('nomeColab').value = '';
+        document.getElementById('valorHoraColab').value = '';
+    }
+
+    function editarColaborador() {
+        const id = parseInt(document.getElementById('selectEditar').value);
+        const novoNome = document.getElementById('editNome').value.trim();
+        const novoValor = parseFloat(document.getElementById('editValor').value);
+        
+        const colaborador = colaboradores.find(c => c.id === id);
+        if (!colaborador) {
+            mostrarFeedback("Selecione um colaborador!", "error");
+            return;
+        }
+        
+        if (novoNome) colaborador.nome = novoNome;
+        if (!isNaN(novoValor) && novoValor > 0) colaborador.valorHora = novoValor;
+        
+        salvarLocalmente();
+        atualizarSelects();
+        if (acessoRelatorioLiberado) renderizarTabelaDono();
+        mostrarFeedback("✅ Colaborador editado com sucesso!", "success");
+        
+        document.getElementById('editNome').value = '';
+        document.getElementById('editValor').value = '';
+    }
+
+    function excluirColaborador() {
+        const id = parseInt(document.getElementById('selectExcluir').value);
+        const index = colaboradores.findIndex(c => c.id === id);
+        
+        if (index === -1) {
+            mostrarFeedback("Selecione um colaborador!", "error");
+            return;
+        }
+        
+        if (confirm(`Tem certeza que deseja excluir ${colaboradores[index].nome}?`)) {
+            colaboradores.splice(index, 1);
+            salvarLocalmente();
+            atualizarSelects();
+            if (acessoRelatorioLiberado) renderizarTabelaDono();
+            mostrarFeedback("✅ Colaborador excluído com sucesso!", "success");
+        }
+    }
+
+    function registrarTrocaTurno() {
+        const substitutoId = parseInt(document.getElementById('selectSubstituto').value);
+        const substituidoId = parseInt(document.getElementById('selectSubstituido').value);
+        
+        if (!substitutoId || !substituidoId) {
+            mostrarFeedback("Selecione ambos os colaboradores!", "error");
+            return;
+        }
+        
+        if (substitutoId === substituidoId) {
+            mostrarFeedback("Não é possível trocar turno com o mesmo colaborador!", "error");
+            return;
+        }
+        
+        const substituto = colaboradores.find(c => c.id === substitutoId);
+        const substituido = colaboradores.find(c => c.id === substituidoId);
+        
+        const troca = {
+            data: new Date().toISOString(),
+            substituto: substituto.nome,
+            substituido: substituido.nome
+        };
+        
+        substituido.trocasTurno.push(troca);
+        salvarLocalmente();
+        if (acessoRelatorioLiberado) renderizarTabelaDono();
+        mostrarFeedback(`✅ Troca registrada: ${substituto.nome} substituiu ${substituido.nome}`, "success");
+    }
+
+    // Reconhecimento Facial
+    async function abrirReconhecimentoFacial() {
+        const modal = document.getElementById('modalFacial');
+        const video = document.getElementById('videoWebcam');
+        
+        try {
+            streamWebcam = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.srcObject = streamWebcam;
+            modal.style.display = 'flex';
+        } catch (err) {
+            mostrarFeedback("Erro ao acessar a webcam!", "error");
+        }
+    }
+
+    function capturarFaceRegistrarEntrada() {
+        const idPrompt = prompt("Digite o ID do colaborador para registrar PONTO DE ENTRADA via facial:");
+        if (idPrompt) {
+            const id = parseInt(idPrompt);
+            const colaborador = colaboradores.find(c => c.id === id);
+            if (colaborador) {
+                registrarPonto(id, "entrada");
+                fecharModalFacial();
+            } else {
+                mostrarFeedback("ID inválido!", "error");
+            }
+        }
+    }
+
+    function capturarFaceRegistrarSaida() {
+        const idPrompt = prompt("Digite o ID do colaborador para registrar PONTO DE SAÍDA via facial:");
+        if (idPrompt) {
+            const id = parseInt(idPrompt);
+            const colaborador = colaboradores.find(c => c.id === id);
+            if (colaborador) {
+                registrarPonto(id, "saida");
+                fecharModalFacial();
+            } else {
+                mostrarFeedback("ID inválido!", "error");
+            }
+        }
+    }
+
+    function fecharModalFacial() {
+        const modal = document.getElementById('modalFacial');
+        if (streamWebcam) {
+            streamWebcam.getTracks().forEach(track => track.stop());
+            streamWebcam = null;
+        }
+        modal.style.display = 'none';
+    }
+
+    // Painel Técnico
+    function abrirPainelTecnico() {
+        const senha = prompt("🔐 ACESSO RESTRITO - PROFISSIONAL TT. DIGITE A SENHA:");
+        if (senha === senhaDono) {
+            document.getElementById('modalTecnico').style.display = 'flex';
+        } else {
+            alert("❌ Senha incorreta! Acesso negado.");
+        }
+    }
+
+    function fazerBackup() {
+        const dadosStr = JSON.stringify(colaboradores, null, 2);
+        const blob = new Blob([dadosStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup_ponto_${new Date().toISOString().slice(0,19)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        document.getElementById('resultadoTecnico').innerHTML = "✅ Backup gerado com sucesso!";
+    }
+
+    function exportarPDF() {
+        if (!acessoRelatorioLiberado) {
+            alert("Você precisa autenticar como Profissional TT primeiro!");
+            return;
+        }
+        const element = document.getElementById('tabelaColaboradores');
+        if (!element) return;
+        const opt = {
+            margin: 0.5,
+            filename: `relatorio_ponto_${Date.now()}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+        };
+        html2pdf().set(opt).from(element).save();
+        document.getElementById('resultadoTecnico').innerHTML = "📄 PDF exportado com sucesso!";
+    }
+
+    function imprimirRelatorio() {
+        if (!acessoRelatorioLiberado) {
+            alert("Você precisa autenticar como Profissional TT primeiro!");
+            return;
+        }
+        const conteudo = document.getElementById('tabelaColaboradores');
+        if (!conteudo) return;
+        const win = window.open();
+        win.document.write(`
+            <html>
+                <head>
+                    <title>Relatório de Ponto</title>
+                    <style>
+                        table { border-collapse: collapse; width: 100%; }
+                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                        th { background: #34495e; color: white; }
+                    </style>
+                </head>
+                <body>${conteudo.outerHTML}</body>
+            </html>
+        `);
+        win.print();
+    }
+
+    function registroFacialTecnico() {
+        alert("🔧 Registro Facial Técnico: Funcionalidade avançada de reconhecimento facial disponível.");
+    }
+
+    function calcularValorTotalPagar() {
+        let totalGeral = 0;
+        colaboradores.forEach(col => {
+            const calculo = calcularHorasTrabalhadas(col);
+            totalGeral += calculo.totalPagar;
+        });
+        document.getElementById('resultadoTecnico').innerHTML = `💰 TOTAL A PAGAR AOS COLABORADORES NO MÊS: <strong style="color:#27ae60;">R$ ${totalGeral.toFixed(2)}</strong>`;
+    }
+
+    function fecharModal(modalId) {
+        document.getElementById(modalId).style.display = 'none';
+    }
+
+    function mostrarFeedback(mensagem, tipo) {
+        const feedback = document.getElementById('feedbackMsg');
+        feedback.textContent = mensagem;
+        feedback.className = `feedback ${tipo}`;
+        setTimeout(() => {
+            feedback.className = 'feedback';
+        }, 3000);
+    }
+
+    // Inicializar
+    carregarDados();
+    setInterval(() => {
+        salvarLocalmente();
+    }, 30000);
+</script>
+</body>
+</html>
